@@ -223,6 +223,7 @@ footer .wrap{display:grid;gap:8px}
 .ci small{color:var(--mut)}
 .sum{display:flex;justify-content:space-between;font-weight:700;font-size:18px;padding:12px 0;border-top:1px solid var(--line);margin-top:4px}
 .hint{font-size:12px;color:var(--mut);text-align:center;margin-top:10px}
+.okb{display:grid;gap:10px}.okb p{color:var(--mut);font-size:15px}.okb .txt{white-space:pre-wrap;word-break:break-word;background:var(--soft);border-radius:14px;padding:14px;font:13px/1.45 var(--fb);max-height:220px;overflow:auto;user-select:all;-webkit-user-select:all}
 .det img{width:100%;border-radius:18px;aspect-ratio:4/5;object-fit:cover;margin-bottom:14px}
 .det p{white-space:pre-line;color:var(--mut);font-size:15px}
 .det .pz{font:700 22px/1 var(--fb);margin:14px 0}
@@ -311,8 +312,8 @@ function calcRender(part){const s=C.sections.find(s=>s.type=='calc');if(!s)retur
   <div><label>Гостей</label><div class="rng"><input type="range" min="${s.min||6}" max="${s.max||80}" step="1" value="${st.g}" id="cg" aria-label="Гостей"><output>${st.g}</output></div></div>`,`<div class="res" id="cres"><div class="tot"><span>${rub(per)} на гостя × ${st.g}</span><b>${rub(sum)}</b></div><ul>${st.sel.filter(Boolean).map(id=>`<li><span>${ITEMS[id].name}</span><span>${rub(ITEMS[id].price)}</span></li>`).join('')}${s.extra?s.extra.map(x=>`<li><span>${x}</span><span>✓</span></li>`).join(''):''}</ul><p class="note">${s.note||''}</p><div class="hero-cta" style="margin-top:16px"><button class="btn btn-p" id="creq">${s.btn||'Отправить расчёт'}</button></div></div>`)}
 }
 // modals
-function open(html,m){const sh=$('#sh');sh.innerHTML=html;sh.dataset.m=m||'';$('#md').classList.add('open');document.body.style.overflow='hidden'}
-function close(){$('#md').classList.remove('open');document.body.style.overflow=''}
+function openMd(html,m){const sh=$('#sh');sh.innerHTML=html;sh.dataset.m=m||'';$('#md').classList.add('open');document.body.style.overflow='hidden'}
+function closeMd(){$('#md').classList.remove('open');document.body.style.overflow=''}
 const fld=(n,l,t,v,ph)=>`<label>${l}<input name="${n}" type="${t||'text'}" value="${esc(v||'')}" placeholder="${ph||''}" ${t=='tel'?'inputmode="tel" autocomplete="tel"':''}${n=='name'?' autocomplete="name"':''}></label>`;
 function formHTML(pre){pre=pre||{};const r=C.req;const today=new Date().toISOString().slice(0,10);return `<form class="f" id="rf">
 ${fld('name','Ваше имя','text',pre.name,'Как к вам обращаться')}${fld('phone','Телефон','tel',pre.phone,'+7')}
@@ -321,29 +322,31 @@ ${r.formats?`<label>Формат<select name="format">${r.formats.map(x=>`<optio
 ${r.addr?fld('addr','Адрес доставки или площадка','text',pre.addr,'Улица, дом'):''}
 <label>Комментарий<textarea name="comment" placeholder="${r.ph||'Пожелания, время, бюджет'}">${esc(pre.comment||'')}</textarea></label>
 <button class="btn btn-p" type="submit">Отправить заявку во ВКонтакте</button><a class="btn btn-g" href="tel:${C.tel}">Или позвонить: ${C.telH}</a>
-<p class="hint">Текст заявки скопируется, откроется чат с ${C.short} во ВКонтакте — останется вставить и отправить.</p></form>`}
-function openReq(pre){open(`<div class="sh-h"><h3>${C.req.title}</h3><button class="x" data-close>×</button></div>${pre&&pre.summary?`<div class="res" style="margin-bottom:14px;font-size:14px">${pre.summary}</div>`:''}${formHTML(pre)}`,'req');$('#rf')._pre=pre||{}}
+<p class="hint">Заявку отправите во ВКонтакте: текст скопируется сам, останется вставить его в чат с ${C.short}.</p></form>`}
+function openReq(pre){openMd(`<div class="sh-h"><h3>${C.req.title}</h3><button class="x" data-close>×</button></div>${pre&&pre.summary?`<div class="res" style="margin-bottom:14px;font-size:14px">${pre.summary}</div>`:''}${formHTML(pre)}`,'req');$('#rf')._pre=pre||{}}
 function cartLines(){return Object.keys(cart).filter(k=>cart[k]>0).map(k=>({i:ITEMS[k],q:cart[k]}))}
 function openCart(){const L=cartLines();const sum=L.reduce((a,x)=>a+x.q*x.i.price,0);
- open(`<div class="sh-h"><h3>Ваш заказ</h3><button class="x" data-close>×</button></div><div class="ci">${L.map(x=>`<div>${x.i.img?`<img src="${x.i.img}" alt="">`:`<span class="np"></span>`}<span><b>${x.i.name}</b><small>${rub(x.i.price)}</small></span><span class="qty"><button data-dec="${x.i.id}">−</button><b>${x.q}</b><button data-inc="${x.i.id}">+</button></span></div>`).join('')}</div><div class="sum"><span>Итого</span><span>${rub(sum)}</span></div>${C.cartNote?`<p class="hint" style="text-align:left;margin:0 0 14px">${C.cartNote}</p>`:''}${formHTML($('#rf')&&$('#rf')._pre||{})}`,'cart');if(!L.length)close()}
-function sendVK(txt){const done=()=>{toast('Текст заявки скопирован. Вставьте его в чат и отправьте');setTimeout(()=>{window.open('https://vk.me/'+C.vk,'_blank')},700)};
- if(navigator.clipboard&&window.isSecureContext){navigator.clipboard.writeText(txt).then(done,()=>{fb();done()})}else{fb();done()}
- function fb(){const t=document.createElement('textarea');t.value=txt;t.style.cssText='position:fixed;top:0;left:0;opacity:0';document.body.appendChild(t);t.select();try{document.execCommand('copy')}catch(e){}t.remove()}}
+ openMd(`<div class="sh-h"><h3>Ваш заказ</h3><button class="x" data-close>×</button></div><div class="ci">${L.map(x=>`<div>${x.i.img?`<img src="${x.i.img}" alt="">`:`<span class="np"></span>`}<span><b>${x.i.name}</b><small>${rub(x.i.price)}</small></span><span class="qty"><button data-dec="${x.i.id}">−</button><b>${x.q}</b><button data-inc="${x.i.id}">+</button></span></div>`).join('')}</div><div class="sum"><span>Итого</span><span>${rub(sum)}</span></div>${C.cartNote?`<p class="hint" style="text-align:left;margin:0 0 14px">${C.cartNote}</p>`:''}${formHTML($('#rf')&&$('#rf')._pre||{})}`,'cart');if(!L.length)closeMd()}
+function copyTxt(txt){const fb=()=>{const t=document.createElement('textarea');t.value=txt;t.setAttribute('readonly','');t.style.cssText='position:fixed;top:0;left:0;opacity:0';document.body.appendChild(t);t.select();t.setSelectionRange(0,txt.length);let ok=false;try{ok=document.execCommand('copy')}catch(e){}t.remove();return ok};
+ if(navigator.clipboard&&window.isSecureContext){navigator.clipboard.writeText(txt).catch(fb)}else fb()}
+function sendVK(txt){window._lastTxt=txt;copyTxt(txt);
+ openMd(`<div class="sh-h"><h3>Заявка готова</h3><button class="x" data-close>×</button></div><div class="okb"><p>Текст заявки уже скопирован. Откройте чат с ${C.short} во ВКонтакте, вставьте его и отправьте — ответим в ближайшее время.</p><pre class="txt">${esc(txt)}</pre><a class="btn btn-p" href="https://vk.me/${C.vk}" target="_blank" rel="noopener">Открыть чат во ВКонтакте</a><button class="btn btn-g" id="recopy" type="button">Скопировать текст ещё раз</button><a class="btn btn-g" href="tel:${C.tel}">Или позвонить: ${C.telH}</a></div>`,'ok')}
 document.addEventListener('submit',e=>{if(e.target.id!='rf')return;e.preventDefault();const fd=Object.fromEntries(new FormData(e.target));if(!fd.phone||fd.phone.replace(/\D/g,'').length<10){toast('Укажите телефон, чтобы мы могли перезвонить');return}
  const L=$('#sh').dataset.m=='cart'?cartLines():[];const pre=e.target._pre||{};const d=fd.date?new Date(fd.date+'T12:00').toLocaleDateString('ru-RU',{day:'numeric',month:'long'}):'';
  let t=`Здравствуйте! Заявка с сайта.\n`;if(fd.format)t+=`Формат: ${fd.format}\n`;if(d)t+=`Дата: ${d}\n`;if(fd.guests)t+=`Гостей: ${fd.guests}\n`;if(pre.text)t+=pre.text+'\n';
  if(L.length){t+=`Заказ:\n`+L.map(x=>`— ${x.i.name} × ${x.q} = ${rub(x.i.price*x.q)}`).join('\n')+`\nИтого: ${rub(L.reduce((a,x)=>a+x.q*x.i.price,0))}\n`}
  if(fd.addr)t+=`Адрес: ${fd.addr}\n`;t+=`Имя: ${fd.name||'—'}, телефон: ${fd.phone}\n`;if(fd.comment)t+=`Комментарий: ${fd.comment}`;sendVK(t.trim())});
-function openDet(id){const i=ITEMS[id];open(`<div class="sh-h"><h3>${i.name}</h3><button class="x" data-close>×</button></div><div class="det">${i.img?`<img src="${i.img}" alt="">`:''}<p>${esc(i.full||i.d||'')}</p><div class="pz">${i.pfx||''}${rub(i.price)}</div><button class="btn btn-p" style="width:100%" data-inc="${i.id}" data-close>Добавить в заказ</button></div>`,'det')}
+function openDet(id){const i=ITEMS[id];openMd(`<div class="sh-h"><h3>${i.name}</h3><button class="x" data-close>×</button></div><div class="det">${i.img?`<img src="${i.img}" alt="">`:''}<p>${esc(i.full||i.d||'')}</p><div class="pz">${i.pfx||''}${rub(i.price)}</div><button class="btn btn-p" style="width:100%" data-inc="${i.id}" data-close>Добавить в заказ</button></div>`,'det')}
 // lightbox
 const G=(C.sections.find(s=>s.type=='gallery')||{items:[]}).items;let lbi=0;
 function lb(i){lbi=(i+G.length)%G.length;const l=$('#lb');$('img',l).src=G[lbi].img;$('span',l).textContent=G[lbi].cap||'';l.classList.add('open');document.body.style.overflow='hidden'}
 $('#lb .lx').onclick=()=>{$('#lb').classList.remove('open');document.body.style.overflow=''};$('#lb .lp').onclick=()=>lb(lbi-1);$('#lb .ln').onclick=()=>lb(lbi+1);
 let tx=0;$('#lb').addEventListener('touchstart',e=>tx=e.touches[0].clientX,{passive:true});$('#lb').addEventListener('touchend',e=>{const d=e.changedTouches[0].clientX-tx;if(Math.abs(d)>50)lb(lbi+(d<0?1:-1))});
 // events
-document.addEventListener('click',e=>{const t=e.target.closest('[data-go],[data-open],[data-cat],[data-inc],[data-dec],[data-det],[data-close],[data-lb],[data-cf],[data-cd],[data-cb],[data-pd],#more,#cadd,#cbook,#creq');if(!t)return;
+document.addEventListener('click',e=>{const t=e.target.closest('#recopy,[data-go],[data-open],[data-cat],[data-inc],[data-dec],[data-det],[data-close],[data-lb],[data-cf],[data-cd],[data-cb],[data-pd],#more,#cadd,#cbook,#creq');if(!t)return;
+ if(t.id=='recopy'){copyTxt(window._lastTxt||'');toast('Скопировано');return}
  if(t.dataset.inc){inc(t.dataset.inc,1);if(!t.dataset.close)toast(ITEMS[t.dataset.inc].name+' — в заказе')}
- if(t.dataset.close!==undefined){close()}
+ if(t.dataset.close!==undefined){closeMd()}
  if(t.dataset.dec)inc(t.dataset.dec,-1);
  if(t.dataset.go){const el=document.getElementById(t.dataset.go);if(el)window.scrollTo({top:el.getBoundingClientRect().top+scrollY-70,behavior:'smooth'});else if(t.dataset.go=='req')openReq()}
  if(t.dataset.open=='req')openReq();if(t.dataset.open=='cart')openCart();
@@ -360,8 +363,8 @@ document.addEventListener('click',e=>{const t=e.target.closest('[data-go],[data-
  if(t.id=='creq'){const s=C.sections.find(s=>s.type=='calc');const ids=calcState.sel.filter(Boolean);const per=ids.reduce((a,id)=>a+ITEMS[id].price,0);openReq({guests:calcState.g,format:C.req.formats&&C.req.formats[0],summary:`${ids.map(id=>ITEMS[id].name).join(', ')}<br><b>${rub(per)} × ${calcState.g} = ${rub(per*calcState.g)}</b>`,text:`Расчёт на гостя: ${ids.map(id=>ITEMS[id].name).join(', ')} — ${rub(per)} × ${calcState.g} = ${rub(per*calcState.g)}`})}
 });
 document.addEventListener('input',e=>{if(e.target.id=='cg'){calcState.g=+e.target.value;e.target.nextElementSibling.textContent=e.target.value;calcRender(1)}});
-$('#md').addEventListener('click',e=>{if(e.target.id=='md')close()});
-document.addEventListener('keydown',e=>{if(e.key=='Escape'){close();$('#lb').classList.remove('open');document.body.style.overflow=''}});
+$('#md').addEventListener('click',e=>{if(e.target.id=='md')closeMd()});
+document.addEventListener('keydown',e=>{if(e.key=='Escape'){closeMd();$('#lb').classList.remove('open');document.body.style.overflow=''}});
 renderMenu();renderBar();calcRender();
 const io=new IntersectionObserver(es=>es.forEach(x=>{if(x.isIntersecting){x.target.classList.add('in');io.unobserve(x.target)}}),{rootMargin:'0px 0px -8% 0px'});
 $$('.rev').forEach(el=>io.observe(el));
